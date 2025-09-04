@@ -1,0 +1,31 @@
+#cloud-config
+users:
+  - name: ${USERNAME}
+    groups: users,admin,sudo
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    shell: /bin/bash
+    lock_passwd: false
+    passwd: ${PASSWORD_HASH}
+
+hostname: ${HOSTNAME}
+fqdn: ${HOSTNAME}.local
+
+package_upgrade: true
+package_reboot_if_required: true
+
+packages:
+  - curl
+  - wget
+  - git
+  - htop
+  - unattended-upgrades
+
+runcmd:
+  - apt-get update
+  - apt-get upgrade -y
+  - curl -fsSL https://tailscale.com/install.sh | sh
+  - tailscale up --authkey=${TAILSCALE_AUTH_KEY} --accept-routes
+  - systemctl enable tailscaled
+  - echo 'Unattended-Upgrade::Automatic-Reboot "false";' >> /etc/apt/apt.conf.d/50unattended-upgrades
+
+final_message: "VM ${HOSTNAME} setup complete. Tailscale connected."
